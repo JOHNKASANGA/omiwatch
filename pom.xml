@@ -22,6 +22,7 @@
     <properties>
         <java.version>21</java.version>
         <sqlite-jdbc.version>3.53.2.0</sqlite-jdbc.version>
+        <twilio.version>13.3.0</twilio.version>
     </properties>
 
     <dependencies>
@@ -45,6 +46,12 @@
         <dependency>
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-community-dialects</artifactId>
+        </dependency>
+        <!-- Twilio: verifies webhook signatures, builds TwiML replies, sends messages. -->
+        <dependency>
+            <groupId>com.twilio.sdk</groupId>
+            <artifactId>twilio</artifactId>
+            <version>${twilio.version}</version>
         </dependency>
 
         <!-- Tests only. -->

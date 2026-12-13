@@ -27,3 +27,5 @@
 - Pin dependency versions (Spring Boot parent pins most).
 
 ## Lessons (appended from ERRORS.md)
+- Every inbound field named in PLAN is read and validated in the same slice (2026-12-13, slice 2).
+- User-facing text may only mention features that exist in SPEC.md (2026-12-13, slice 2).

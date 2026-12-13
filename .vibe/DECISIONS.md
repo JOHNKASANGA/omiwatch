@@ -8,3 +8,5 @@
 - 2026-12-13: Framed globally, Lagos as first pilot — judges score evidence; pilot must be where founder can work in person.
 - 2026-12-13: Spring Boot 4.1.2 (current stable line, OSS support to Jul 2027); Boot 4 starter names: spring-boot-starter-webmvc, spring-boot-starter-webmvc-test.
 - 2026-12-13: spring.jpa.hibernate.ddl-auto=update — tables follow entities automatically during the pilot; revisit (migrations) if the schema must change with real data in it.
+- 2026-12-13: Slice 2 reply strings (GOT_IT, HELP) hard-coded in WhatsAppWebhookController until slice 4 adds messages_<lang>.properties; slice 4 must move them.
+- 2026-12-13: Signed request with malformed/missing From -> 400 (Twilio always sends a valid From, so this only hits forged-but-signed or misconfigured traffic).
