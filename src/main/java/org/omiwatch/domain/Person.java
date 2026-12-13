@@ -11,8 +11,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 
 /**
- * Anyone who has messaged the bot. signupStep tracks where they are in the
- * signup conversation (0 = new, then consent, language, zone; see slice 4).
+ * Someone who agreed (YES) to receive alerts. Created only after consent;
+ * signupStep tracks the remaining signup questions (language, then zone).
  */
 @Entity
 @Table(name = "person")
@@ -37,8 +37,9 @@ public class Person {
     /** Zone id from the configured list; null until chosen. */
     private String zone;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private int signupStep = 0;
+    private SignupStep signupStep = SignupStep.LANGUAGE;
 
     /** When the person agreed to have their number stored. Null = no consent yet. */
     private Instant consentAt;
@@ -62,8 +63,8 @@ public class Person {
     public void setLanguage(Language language) { this.language = language; }
     public String getZone() { return zone; }
     public void setZone(String zone) { this.zone = zone; }
-    public int getSignupStep() { return signupStep; }
-    public void setSignupStep(int signupStep) { this.signupStep = signupStep; }
+    public SignupStep getSignupStep() { return signupStep; }
+    public void setSignupStep(SignupStep signupStep) { this.signupStep = signupStep; }
     public Instant getConsentAt() { return consentAt; }
     public void setConsentAt(Instant consentAt) { this.consentAt = consentAt; }
     public Instant getCreatedAt() { return createdAt; }

@@ -12,3 +12,9 @@
 - 2026-12-13: Signed request with malformed/missing From -> 400 (Twilio always sends a valid From, so this only hits forged-but-signed or misconfigured traffic).
 - 2026-12-13: Replay protection by Twilio MessageSid (primary key in inbound_message); repeats get an empty TwiML reply. Missing/malformed MessageSid -> 400.
 - 2026-12-13: ZONES has no default; empty list fails closed and logs a startup warning. Zones stored in their configured spelling (ZoneProperties.canonical).
+- 2026-12-13 (slice 4): No Person row until the user replies YES; SignupStep is LANGUAGE/ZONE/DONE (consent implicit). Accepts YES/Y and 1/2/3 or language names.
+- 2026-12-13 (slice 4): STOP (case/punctuation-insensitive) deletes person and their reports, keeps alert rows but clears approved_by.
+- 2026-12-13 (slice 4): Slice 2 GOT_IT/HELP removed rather than moved: empty/unknown input now gets the current signup question, the welcome, or the status reply (closes the slice 2 deferral).
+- 2026-12-13 (slice 4): Role routing deferred — reporters handled in slice 5, coordinator in slice 7 (reporters assigned by coordinator command REPORTER <phone>).
+- 2026-12-13 (slice 4): Yorùbá and Pidgin texts are drafts; a native speaker from the pilot community must check them before the drill.
+- 2026-12-13 (slice 4): Duplicate-SID race is resolved in the controller: on a DB/transaction failure, if the SID exists the reply is empty; otherwise 500 and Twilio retries.

@@ -38,14 +38,14 @@ class WhatsAppWebhookControllerTest {
     @Autowired
     private MockMvc mvc;
 
-    /** Happy path: a correctly signed message gets 200 and "Got it" in TwiML. */
+    /** Happy path: a correctly signed first message gets 200 and the welcome in TwiML. */
     @Test
-    void signedMessageGetsGotIt() throws Exception {
+    void signedMessageGetsWelcome() throws Exception {
         Map<String, String> params = withSid(Map.of("From", "whatsapp:+2348000000000", "Body", "Hi"));
         mvc.perform(form(params).header("X-Twilio-Signature", sign(params)))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
-                .andExpect(content().string(containsString("<Message><Body>Got it</Body></Message>")));
+                .andExpect(content().string(containsString("<Message><Body>Welcome to OmiWatch")));
     }
 
     /** Failure: no signature header -> 403. */
@@ -65,13 +65,13 @@ class WhatsAppWebhookControllerTest {
                 .andExpect(status().isForbidden());
     }
 
-    /** Edge case: empty Body still gets 200 with the help text, not a crash. */
+    /** Edge case: empty Body still gets 200 with the welcome, not a crash. */
     @Test
-    void emptyBodyGetsHelp() throws Exception {
+    void emptyBodyGetsWelcome() throws Exception {
         Map<String, String> params = withSid(Map.of("From", "whatsapp:+2348000000000", "Body", ""));
         mvc.perform(form(params).header("X-Twilio-Signature", sign(params)))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(WhatsAppWebhookController.HELP)));
+                .andExpect(content().string(containsString("Welcome to OmiWatch")));
     }
 
     /** Edge case: text with XML characters is escaped in the reply, never echoed raw. */
@@ -115,22 +115,34 @@ class WhatsAppWebhookControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
-    /** Replay: the same MessageSid twice -> first gets "Got it", second an empty reply. */
+    /** Replay: the same MessageSid twice -> first gets the welcome, second an empty reply. */
     @Test
     void repeatedMessageSidIsIgnored() throws Exception {
         Map<String, String> params = withSid(Map.of("From", "whatsapp:+2348000000000", "Body", "Hi"));
         mvc.perform(form(params).header("X-Twilio-Signature", sign(params)))
-                .andExpect(content().string(containsString("Got it")));
+                .andExpect(content().string(containsString("Welcome to OmiWatch")));
         mvc.perform(form(params).header("X-Twilio-Signature", sign(params)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<Response/>")));
     }
 
-    /** Adds a fresh, valid MessageSid so each test message is new. */
+    /**
+     * Adds a fresh, valid MessageSid so each test message is new, and swaps the
+     * default test sender for a random one so tests never share signup state.
+     */
     static Map<String, String> withSid(Map<String, String> params) {
         Map<String, String> out = new java.util.HashMap<>(params);
         out.put("MessageSid", "SM" + java.util.UUID.randomUUID().toString().replace("-", ""));
+        if ("whatsapp:+2348000000000".equals(out.get("From"))) {
+            out.put("From", randomPhone());
+        }
         return out;
+    }
+
+    /** A valid, random WhatsApp sender. */
+    static String randomPhone() {
+        long n = 1_000_000_000L + (long) (Math.random() * 8_999_999_999L);
+        return "whatsapp:+234" + n;
     }
 
     /** Builds a form POST to /whatsapp with the given fields. */

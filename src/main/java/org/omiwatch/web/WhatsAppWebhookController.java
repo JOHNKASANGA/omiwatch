@@ -9,7 +9,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.omiwatch.config.TwilioProperties;
-import org.omiwatch.service.MessageLog;
+import org.omiwatch.repo.InboundMessageRepository;
+import org.omiwatch.service.MessageRouter;
+import org.springframework.dao.DataAccessException;
+import org.springframework.transaction.TransactionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -19,15 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Receives every incoming WhatsApp message from Twilio.
- * Flow: verify Twilio's signature -> validate From and MessageSid -> skip repeats
- * (MessageLog) -> reply with TwiML. Currently replies "Got it"; slice 4 hands the
- * message to the router.
+ * Flow: verify Twilio's signature -> validate From and MessageSid -> hand to
+ * MessageRouter (which skips repeats) -> reply with TwiML.
  */
 @RestController
 public class WhatsAppWebhookController {
-
-    static final String GOT_IT = "Got it";
-    static final String HELP = "Message received with no text. Please send a text message.";
 
     /** WhatsApp sender as Twilio sends it: "whatsapp:+" then 8-15 digits. */
     static final Pattern SENDER = Pattern.compile("whatsapp:\\+\\d{8,15}");
@@ -36,11 +35,14 @@ public class WhatsAppWebhookController {
     static final Pattern MESSAGE_SID = Pattern.compile("(SM|MM)[0-9a-f]{32}");
 
     private final TwilioProperties twilio;
-    private final MessageLog messageLog;
+    private final MessageRouter router;
+    private final InboundMessageRepository inbound;
 
-    public WhatsAppWebhookController(TwilioProperties twilio, MessageLog messageLog) {
+    public WhatsAppWebhookController(TwilioProperties twilio, MessageRouter router,
+                                     InboundMessageRepository inbound) {
         this.twilio = twilio;
-        this.messageLog = messageLog;
+        this.router = router;
+        this.inbound = inbound;
     }
 
     /**
@@ -66,13 +68,26 @@ public class WhatsAppWebhookController {
         if (!SENDER.matcher(from).matches() || !MESSAGE_SID.matcher(sid).matches()) {
             return ResponseEntity.badRequest().build();
         }
-        if (!messageLog.firstTime(sid)) {
-            return ResponseEntity.ok(new MessagingResponse.Builder().build().toXml());
-        }
 
-        String body = params.getOrDefault("Body", "").trim();
-        String reply = body.isEmpty() ? HELP : GOT_IT;
-        return ResponseEntity.ok(twiml(reply));
+        String body = params.getOrDefault("Body", "");
+        try {
+            return ResponseEntity.ok(router.handle(from, body, sid)
+                    .map(WhatsAppWebhookController::twiml)
+                    .orElseGet(WhatsAppWebhookController::emptyReply));
+        } catch (DataAccessException | TransactionException e) {
+            // A copy of the same message committed first (race): treat as a repeat.
+            boolean handledElsewhere;
+            try {
+                handledElsewhere = inbound.existsById(sid);
+            } catch (DataAccessException recheck) {
+                e.addSuppressed(recheck); // keep the original error in the logs
+                throw e;
+            }
+            if (handledElsewhere) {
+                return ResponseEntity.ok(emptyReply());
+            }
+            throw e; // real failure: 500, Twilio retries, nothing was stored
+        }
     }
 
     /** Fails closed: no token/URL configured, or no signature, means reject. */
@@ -88,6 +103,11 @@ public class WhatsAppWebhookController {
         Map<String, String> out = new HashMap<>();
         request.getParameterMap().forEach((k, v) -> out.put(k, v.length > 0 ? v[0] : ""));
         return out;
+    }
+
+    /** TwiML with no message: Twilio sends nothing back to the user. */
+    private static String emptyReply() {
+        return new MessagingResponse.Builder().build().toXml();
     }
 
     /** Builds a TwiML reply; the Twilio library escapes the text safely. */

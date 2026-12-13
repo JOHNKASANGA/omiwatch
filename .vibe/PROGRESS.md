@@ -5,4 +5,6 @@
 - 2026-12-13: Slice 2 (webhook) done after 1 fix round. All verifiers PASS. 12 tests. Live sandbox test pending (needs public URL: Azure VM, slice 10).
   - Open LOW: dependency CVE audit (osv.dev blocked) -> slice 10 gate. Replay protection -> slice 3.
 - 2026-12-13: Slice 3 (domain + replay protection) done. All verifiers PASS first round. 20 tests. Bug found by own test: SQLite unique clash is not DataIntegrityViolationException (ERRORS.md). Follow-ups moved into PLAN items 4 and 10.
-  - Next: plan slice 4 (signup flow). Await user approval.
+- 2026-12-13: Slice 4 (signup) done after 1 fix round (transaction/race regression). All verifiers PASS. 33 tests. Live run: full signup in EN/YO/PCM, STOP, parallel duplicate SIDs all 200.
+  - Open: yo/pcm texts need native-speaker check before drill.
+  - Next: plan slice 5 (reporter reports). Await user approval.

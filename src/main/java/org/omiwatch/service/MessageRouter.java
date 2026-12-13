@@ -1,0 +1,74 @@
+package org.omiwatch.service;
+
+import java.util.Optional;
+import org.omiwatch.domain.Language;
+import org.omiwatch.domain.Person;
+import org.omiwatch.domain.SignupStep;
+import org.omiwatch.repo.AlertRepository;
+import org.omiwatch.repo.PersonRepository;
+import org.omiwatch.repo.ReportRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Decides what to do with one incoming message: skip repeats, handle STOP,
+ * send unknown numbers to signup, and route known people by role and step.
+ * Runs in one transaction, so if anything fails the MessageSid record is rolled
+ * back too and Twilio's retry is processed instead of being ignored.
+ */
+@Service
+public class MessageRouter {
+
+    private final MessageLog messageLog;
+    private final PersonRepository people;
+    private final ReportRepository reports;
+    private final AlertRepository alerts;
+    private final SignupHandler signup;
+    private final Messages messages;
+
+    public MessageRouter(MessageLog messageLog, PersonRepository people, ReportRepository reports,
+                         AlertRepository alerts, SignupHandler signup, Messages messages) {
+        this.messageLog = messageLog;
+        this.people = people;
+        this.reports = reports;
+        this.alerts = alerts;
+        this.signup = signup;
+        this.messages = messages;
+    }
+
+    /**
+     * Returns the reply text, or empty for a repeated MessageSid (send nothing).
+     * Inputs are already validated by the controller.
+     */
+    @Transactional
+    public Optional<String> handle(String from, String body, String messageSid) {
+        if (!messageLog.firstTime(messageSid)) {
+            return Optional.empty();
+        }
+        String text = body.trim();
+        Optional<Person> person = people.findByPhone(from);
+
+        if (Commands.isStop(text)) {
+            return Optional.of(stop(from, person));
+        }
+        if (person.isEmpty()) {
+            return Optional.of(signup.handleNew(from, text));
+        }
+        Person p = person.get();
+        if (p.getSignupStep() != SignupStep.DONE) {
+            return Optional.of(signup.handleStep(p, text));
+        }
+        // Role routing (reporters: slice 5, coordinator: slice 7) is not built yet,
+        // so every signed-up person gets the status reply.
+        return Optional.of(messages.get("already.signed", p.getLanguage(), p.getZone()));
+    }
+
+    /** Deletes everything tied to the phone, then confirms in the person's language. */
+    private String stop(String phone, Optional<Person> person) {
+        Language lang = person.map(Person::getLanguage).orElse(null);
+        person.ifPresent(people::delete);
+        reports.deleteByReporterPhone(phone);
+        alerts.clearApprover(phone);
+        return messages.get("stopped", lang);
+    }
+}

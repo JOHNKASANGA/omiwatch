@@ -30,3 +30,5 @@
 - Every inbound field named in PLAN is read and validated in the same slice (2026-12-13, slice 2).
 - User-facing text may only mention features that exist in SPEC.md (2026-12-13, slice 2).
 - With SQLite, never rely on DataIntegrityViolationException for unique-key clashes; catch DataAccessException and re-check the row (2026-12-13, slice 3).
+- Keep the empty base messages.properties; without it Spring loads no message bundles (2026-12-13, slice 4).
+- Never catch-and-continue a DB error inside a @Transactional method; handle it outside the transaction boundary (2026-12-13, slice 4).

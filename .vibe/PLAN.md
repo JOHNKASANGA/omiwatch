@@ -5,10 +5,10 @@ Target: slices 1–9 done by 15 Dec 2026; 16–17 Dec pilot drill + application.
 - [x] 1. Skeleton: Spring Boot app, SQLite datasource, GET /health returns "ok", .env.example, .gitignore, README run steps.
 - [x] 2. Inbound webhook: POST /whatsapp reads From/Body, verifies Twilio signature, replies TwiML "Got it". Test with sandbox + ngrok. (Automated tests done; live sandbox test pending until deploy.)
 - [x] 3. Domain: entities person, report, warning, alert + enums + repositories; zones config list. Also store each MessageSid and ignore repeats (replay protection, security LOW from slice 2).
-- [ ] 4. Signup flow: router by role/step; consent -> language -> zone; messages_en/yo/pcm.properties. Move slice 2's hard-coded GOT_IT/HELP into the bundles. Use a SignupStep enum instead of the int. Store zones via ZoneProperties.canonical(). Wrap MessageLog.firstTime + processing in one @Transactional service so a processing failure rolls back the SID (security MED from slice 3) with a test where processing throws and the retry is processed. Consent withdrawal must delete the phone from person, report and alert.
+- [x] 4. Signup flow: router by role/step; consent -> language -> zone; messages_en/yo/pcm.properties. Move slice 2's hard-coded GOT_IT/HELP into the bundles. Use a SignupStep enum instead of the int. Store zones via ZoneProperties.canonical(). Wrap MessageLog.firstTime + processing in one @Transactional service so a processing failure rolls back the SID (security MED from slice 3) with a test where processing throws and the retry is processed. Consent withdrawal must delete the phone from person, report and alert.
 - [ ] 5. Reporter reports: parse "A KNEE", store MediaUrl0, confirm receipt.
 - [ ] 6. Alert rule: after each report, evaluate rule, create one PENDING alert, dedupe 2 h.
-- [ ] 7. Coordinator: WARN command, prompt coordinator on PENDING, YES/NO handling.
+- [ ] 7. Coordinator: REPORTER <phone> command to assign reporters, WARN command, prompt coordinator on PENDING, YES/NO handling.
 - [ ] 8. Broadcast: Twilio REST send to zone residents in their language; record sent_at, recipients. Test 24-hour window behaviour.
 - [ ] 9. CSV export: GET /export/{table}.csv?token=...
-- [ ] 10. Deploy: jar on Azure VM, systemd, HTTPS, sandbox webhook pointed at VM. Pre-deploy gate. DB_PATH=/var/lib/omiwatch/omiwatch.db, dir 0700 owned by service user, UMask=0077 in the unit file.
+- [ ] 10. Deploy: jar on Azure VM, systemd, HTTPS, sandbox webhook pointed at VM. Pre-deploy gate. Decide on SQLite secure_delete + backup retention so STOP truly erases data. DB_PATH=/var/lib/omiwatch/omiwatch.db, dir 0700 owned by service user, UMask=0077 in the unit file.

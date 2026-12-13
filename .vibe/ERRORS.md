@@ -17,3 +17,15 @@
 - Root cause: Hibernate's community SQLiteDialect does not map SQLite constraint errors to Spring's DataIntegrityViolationException.
 - Fix: MessageLog catches DataAccessException and re-checks existence before treating it as a duplicate; test asserts DataAccessException + constraint message.
 - Lesson: with SQLite, never rely on DataIntegrityViolationException; check the row exists instead.
+
+## 2026-12-13 slice 4
+- Symptom: NoSuchMessageException for every key although messages_en.properties existed.
+- Root cause: Spring Boot only auto-configures its MessageSource when the base bundle (messages.properties) exists.
+- Fix: added an empty messages.properties.
+- Lesson: keep the base messages.properties file; per-language files alone are not loaded.
+
+## 2026-12-13 slice 4 (verifier)
+- Symptom: spec-reviewer FAIL — concurrent duplicate MessageSid would get a 500 instead of an empty reply.
+- Root cause: MessageLog's catch-and-recheck ran inside MessageRouter's transaction; a failed flush marks the transaction rollback-only, so the commit throws after the catch.
+- Fix: MessageLog no longer catches; the (non-transactional) controller catches DataAccessException/TransactionException and re-checks the SID after the rollback.
+- Lesson: never catch-and-continue a DB error inside a @Transactional method; handle it outside the transaction boundary.

@@ -53,6 +53,7 @@ class DomainTest {
 
         Person loaded = people.findByPhone("whatsapp:+2348000000001").orElseThrow();
         assertThat(loaded.getRole()).isEqualTo(Role.RESIDENT);
+        assertThat(loaded.getSignupStep()).isEqualTo(SignupStep.LANGUAGE);
         assertThat(loaded.getLanguage()).isEqualTo(Language.YO);
         assertThat(loaded.getConsentAt()).isEqualTo(p.getConsentAt());
     }
