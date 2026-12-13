@@ -1,0 +1,29 @@
+# Rules
+
+## Commands
+- install/build: `mvn -q -DskipTests package`
+- run: `mvn spring-boot:run` (needs env vars from .env.example)
+- test: `mvn -q test`
+- lint: `mvn -q verify` (compiler warnings as errors not enforced in v1)
+
+## Conventions
+- Package root: `org.omiwatch`; sub-packages: `web` (controllers), `domain` (entities, enums), `repo` (repositories), `service` (router, handlers, rule, broadcaster), `config`.
+- The user (MEALONE) writes core logic; Claude explains, reviews and writes tests/scaffolding only when asked.
+- Every class and non-trivial method has a short comment saying what it does and why.
+- No new dependency without asking the user.
+- Small methods; enums for fixed values (Role, Level, AlertStatus, Language).
+- User-facing message text lives in `messages_<lang>.properties`, never hard-coded.
+- Times stored as UTC `Instant`.
+
+## Security (non-negotiable)
+- Secrets (Twilio SID/token, export token, coordinator phone) only in env vars; `.env` in .gitignore; `.env.example` committed.
+- Verify `X-Twilio-Signature` on every POST /whatsapp (except when a test profile disables it).
+- Validate every inbound field (phone format, zone in config list, level enum); reject unknown input with a help message.
+- Spring Data JPA / parameterised queries only; no string-built SQL.
+- Coordinator commands only accepted from the phone in COORDINATOR_PHONE env var.
+- CSV export requires a token compared in constant time; return 404 on mismatch.
+- No phone numbers or message bodies in INFO logs.
+- Errors shown to users carry no stack traces or internals.
+- Pin dependency versions (Spring Boot parent pins most).
+
+## Lessons (appended from ERRORS.md)
