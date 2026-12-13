@@ -6,3 +6,5 @@
 - 2026-12-11: Coordinator approves by WhatsApp reply, no web UI — user has no HTML/CSS experience; keeps v1 small.
 - 2026-12-11: Alerts need 2 reports in 30 min or 1 report + active warning, plus human approval — prevents false alarms from a single or prank report.
 - 2026-12-13: Framed globally, Lagos as first pilot — judges score evidence; pilot must be where founder can work in person.
+- 2026-12-13: Spring Boot 4.1.2 (current stable line, OSS support to Jul 2027); Boot 4 starter names: spring-boot-starter-webmvc, spring-boot-starter-webmvc-test.
+- 2026-12-13: spring.jpa.hibernate.ddl-auto=update — tables follow entities automatically during the pilot; revisit (migrations) if the schema must change with real data in it.

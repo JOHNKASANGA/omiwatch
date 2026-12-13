@@ -2,7 +2,7 @@
 
 Target: slices 1–9 done by 15 Dec 2026; 16–17 Dec pilot drill + application.
 
-- [ ] 1. Skeleton: Spring Boot app, SQLite datasource, GET /health returns "ok", .env.example, .gitignore, README run steps.
+- [x] 1. Skeleton: Spring Boot app, SQLite datasource, GET /health returns "ok", .env.example, .gitignore, README run steps.
 - [ ] 2. Inbound webhook: POST /whatsapp reads From/Body, verifies Twilio signature, replies TwiML "Got it". Test with sandbox + ngrok.
 - [ ] 3. Domain: entities person, report, warning, alert + enums + repositories; zones config list.
 - [ ] 4. Signup flow: router by role/step; consent -> language -> zone; messages_en/yo/pcm.properties.

@@ -1,0 +1,19 @@
+# Build output
+target/
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Local database files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# IDE
+.idea/
+*.iml
+.vscode/
