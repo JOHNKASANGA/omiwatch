@@ -1,6 +1,7 @@
 package org.omiwatch.repo;
 
 import org.omiwatch.domain.Alert;
+import java.time.Instant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,4 +14,7 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
     @Modifying
     @Query("update Alert a set a.approvedBy = null where a.approvedBy = :phone")
     int clearApprover(@Param("phone") String phone);
+
+    /** True if the zone had any alert (pending, sent or rejected) after the given time. */
+    boolean existsByZoneAndCreatedAtAfter(String zone, Instant since);
 }

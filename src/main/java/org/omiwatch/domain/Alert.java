@@ -22,7 +22,7 @@ public class Alert {
     @Column(nullable = false)
     private String zone;
 
-    /** Why the rule fired, e.g. "2 reports in 30 min". */
+    /** Why the rule fired, e.g. "2 reporters in 30 min" or "1 report + NIMET warning". */
     @Column(nullable = false)
     private String reason;
 
@@ -45,9 +45,16 @@ public class Alert {
     protected Alert() {
     }
 
+    /** Uses the current time; production code passes the app Clock's time instead. */
     public Alert(String zone, String reason) {
+        this(zone, reason, Instant.now());
+    }
+
+    /** With an explicit time, taken from the app Clock (and set by tests). */
+    public Alert(String zone, String reason, Instant createdAt) {
         this.zone = zone;
         this.reason = reason;
+        this.createdAt = createdAt;
     }
 
     public Long getId() { return id; }

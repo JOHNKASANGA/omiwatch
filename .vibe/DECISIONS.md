@@ -22,3 +22,9 @@
 - 2026-12-13 (slice 5): Photo stored only if MediaContentType0 is image/*, MediaUrl0 starts with https://api.twilio.com/, is <=512 chars and printable ASCII; otherwise dropped while the report still saves. A slice that fetches photos must also parse the URI and check the account path.
 - 2026-12-13 (slice 5): In v1 only REPORTER reports count. Residents' report-shaped messages save nothing (status reply). Resident reports (SPEC Users) deferred past v1 to limit false alarms.
 - 2026-12-13 (slice 5): Zone ids must be letters or names, never 1/2/3 or ANKLE/KNEE/WAIST (they would clash with level words in reports).
+- 2026-12-13 (slice 6): Alert cooldown is 2 h per zone and counts alerts of any status, including REJECTED, so the coordinator is not asked twice about the same flood.
+- 2026-12-13 (slice 6): Alert reason text is "N reporters in 30 min" or "1 report + <SOURCE> warning" (no phones or message text).
+- 2026-12-13 (slice 6): Shared UTC Clock bean (config/TimeConfig); report and alert take their time from it; tests pass explicit times.
+- 2026-12-13 (slice 6): Windows: reports count in (now-30min, now]; an alert blocks if created after now-2h; a warning is active if validUntil > now. All boundaries lean towards not alerting.
+- 2026-12-13 (slice 6): The rule runs only when a report arrives. Slice 7's WARN command must also call AlertRule.evaluate for that zone, or a warning entered after a report will not fire.
+- 2026-12-13 (slice 6): The alert check-then-save is race-free only because hikari.maximum-pool-size=1 (one writer). Raising it needs a lock or unique guard per zone.

@@ -1,5 +1,7 @@
 package org.omiwatch.service;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
 import org.omiwatch.config.ZoneProperties;
@@ -12,7 +14,7 @@ import org.springframework.stereotype.Service;
 /**
  * Water-level reports from reporters, e.g. "A KNEE" or "knee a" (zone and level
  * in either order; 1/2/3 also mean ANKLE/KNEE/WAIST). Anything else gets the
- * format guide and nothing is saved.
+ * format guide and nothing is saved. Each saved report is checked by AlertRule.
  */
 @Service
 public class ReportHandler {
@@ -26,11 +28,16 @@ public class ReportHandler {
     private final ReportRepository reports;
     private final ZoneProperties zones;
     private final Messages messages;
+    private final AlertRule alertRule;
+    private final Clock clock;
 
-    public ReportHandler(ReportRepository reports, ZoneProperties zones, Messages messages) {
+    public ReportHandler(ReportRepository reports, ZoneProperties zones, Messages messages,
+                         AlertRule alertRule, Clock clock) {
         this.reports = reports;
         this.zones = zones;
         this.messages = messages;
+        this.alertRule = alertRule;
+        this.clock = clock;
     }
 
     /** Saves a valid report and confirms; otherwise explains the format. */
@@ -44,7 +51,9 @@ public class ReportHandler {
         if (zone.isEmpty() || level.isEmpty()) {
             return formatGuide(reporter);
         }
-        reports.save(new Report(reporter.getPhone(), zone.get(), level.get(), safeMedia(mediaUrl)));
+        Instant now = clock.instant();
+        reports.saveAndFlush(new Report(reporter.getPhone(), zone.get(), level.get(), safeMedia(mediaUrl), now));
+        alertRule.evaluate(zone.get(), now); // coordinator is told in slice 7
         return messages.get("report.received", reporter.getLanguage(), zone.get(), level.get().name());
     }
 

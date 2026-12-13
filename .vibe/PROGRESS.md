@@ -8,4 +8,5 @@
 - 2026-12-13: Slice 4 (signup) done after 1 fix round (transaction/race regression). All verifiers PASS. 33 tests. Live run: full signup in EN/YO/PCM, STOP, parallel duplicate SIDs all 200.
   - Open: yo/pcm texts need native-speaker check before drill.
 - 2026-12-13: Slice 5 (reporter reports) done after 2 fix rounds (missing DECISIONS/SPEC entries; a claimed controller test that had not been written). All verifiers PASS. 43 tests; mutation check confirms the image/* gate is tested.
-  - Next: plan slice 6 (alert rule, distinct reporters). Await user approval.
+- 2026-12-13: Slice 6 (alert rule) done after 1 fix round (missing DECISIONS entries). All verifiers PASS. 58 tests; mutation check confirms the 30-min boundary test. Live run: same reporter twice -> no alert; second reporter -> one PENDING alert; repeat -> none.
+  - Next: plan slice 7 (coordinator: REPORTER, WARN (+evaluate), prompt on PENDING, YES/NO). Await user approval.

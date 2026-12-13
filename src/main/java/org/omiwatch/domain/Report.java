@@ -40,11 +40,18 @@ public class Report {
     protected Report() {
     }
 
+    /** Uses the current time; production code passes the app Clock's time instead. */
     public Report(String reporterPhone, String zone, Level level, String photoUrl) {
+        this(reporterPhone, zone, level, photoUrl, Instant.now());
+    }
+
+    /** With an explicit time, taken from the app Clock (and set by tests). */
+    public Report(String reporterPhone, String zone, Level level, String photoUrl, Instant createdAt) {
         this.reporterPhone = reporterPhone;
         this.zone = zone;
         this.level = level;
         this.photoUrl = photoUrl;
+        this.createdAt = createdAt;
     }
 
     public Long getId() { return id; }
