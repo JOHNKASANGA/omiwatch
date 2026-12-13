@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.omiwatch.config.TwilioProperties;
+import org.omiwatch.service.MessageLog;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -18,8 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Receives every incoming WhatsApp message from Twilio.
- * Flow: verify Twilio's signature -> read From/Body -> reply with TwiML.
- * Slice 2 only replies "Got it"; later slices hand the message to the router.
+ * Flow: verify Twilio's signature -> validate From and MessageSid -> skip repeats
+ * (MessageLog) -> reply with TwiML. Currently replies "Got it"; slice 4 hands the
+ * message to the router.
  */
 @RestController
 public class WhatsAppWebhookController {
@@ -30,16 +32,22 @@ public class WhatsAppWebhookController {
     /** WhatsApp sender as Twilio sends it: "whatsapp:+" then 8-15 digits. */
     static final Pattern SENDER = Pattern.compile("whatsapp:\\+\\d{8,15}");
 
-    private final TwilioProperties twilio;
+    /** Twilio message id: SM or MM followed by 32 lowercase hex characters. */
+    static final Pattern MESSAGE_SID = Pattern.compile("(SM|MM)[0-9a-f]{32}");
 
-    public WhatsAppWebhookController(TwilioProperties twilio) {
+    private final TwilioProperties twilio;
+    private final MessageLog messageLog;
+
+    public WhatsAppWebhookController(TwilioProperties twilio, MessageLog messageLog) {
         this.twilio = twilio;
+        this.messageLog = messageLog;
     }
 
     /**
      * POST /whatsapp. Twilio sends form fields (From, Body, ...) and an
      * X-Twilio-Signature header. Unsigned or wrongly signed requests get 403;
-     * a signed request with a malformed or missing From gets 400.
+     * a signed request with a malformed or missing From or MessageSid gets 400;
+     * a MessageSid already handled gets an empty reply (no second processing).
      */
     @PostMapping(value = "/whatsapp",
             consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE,
@@ -54,8 +62,12 @@ public class WhatsAppWebhookController {
         }
 
         String from = params.getOrDefault("From", "");
-        if (!SENDER.matcher(from).matches()) {
+        String sid = params.getOrDefault("MessageSid", "");
+        if (!SENDER.matcher(from).matches() || !MESSAGE_SID.matcher(sid).matches()) {
             return ResponseEntity.badRequest().build();
+        }
+        if (!messageLog.firstTime(sid)) {
+            return ResponseEntity.ok(new MessagingResponse.Builder().build().toXml());
         }
 
         String body = params.getOrDefault("Body", "").trim();

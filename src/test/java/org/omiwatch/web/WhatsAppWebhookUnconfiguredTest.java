@@ -29,9 +29,10 @@ class WhatsAppWebhookUnconfiguredTest {
     /** No token configured -> 403 regardless of the signature sent. */
     @Test
     void unconfiguredRejectsSignedRequest() throws Exception {
-        Map<String, String> params = Map.of("From", "whatsapp:+2348000000000", "Body", "Hi");
+        Map<String, String> params = WhatsAppWebhookControllerTest.withSid(Map.of("From", "whatsapp:+2348000000000", "Body", "Hi"));
         mvc.perform(post("/whatsapp").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("From", params.get("From")).param("Body", params.get("Body"))
+                        .param("MessageSid", params.get("MessageSid"))
                         .header("X-Twilio-Signature", WhatsAppWebhookControllerTest.sign(params)))
                 .andExpect(status().isForbidden());
     }

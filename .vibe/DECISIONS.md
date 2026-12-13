@@ -10,3 +10,5 @@
 - 2026-12-13: spring.jpa.hibernate.ddl-auto=update — tables follow entities automatically during the pilot; revisit (migrations) if the schema must change with real data in it.
 - 2026-12-13: Slice 2 reply strings (GOT_IT, HELP) hard-coded in WhatsAppWebhookController until slice 4 adds messages_<lang>.properties; slice 4 must move them.
 - 2026-12-13: Signed request with malformed/missing From -> 400 (Twilio always sends a valid From, so this only hits forged-but-signed or misconfigured traffic).
+- 2026-12-13: Replay protection by Twilio MessageSid (primary key in inbound_message); repeats get an empty TwiML reply. Missing/malformed MessageSid -> 400.
+- 2026-12-13: ZONES has no default; empty list fails closed and logs a startup warning. Zones stored in their configured spelling (ZoneProperties.canonical).
