@@ -33,5 +33,9 @@ public class TwilioStartupCheck {
         if (zones.ids().isEmpty()) {
             log.warn("No zones configured (ZONES); every zone a user sends will be rejected.");
         }
+        zones.ids().stream()
+                .filter(z -> org.omiwatch.service.ReportHandler.parseLevel(z).isPresent())
+                .forEach(z -> log.warn("Zone id '{}' is also a water-level word; reports may be misread. "
+                        + "Use letters or names for zones.", z));
     }
 }

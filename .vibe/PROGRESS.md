@@ -7,4 +7,5 @@
 - 2026-12-13: Slice 3 (domain + replay protection) done. All verifiers PASS first round. 20 tests. Bug found by own test: SQLite unique clash is not DataIntegrityViolationException (ERRORS.md). Follow-ups moved into PLAN items 4 and 10.
 - 2026-12-13: Slice 4 (signup) done after 1 fix round (transaction/race regression). All verifiers PASS. 33 tests. Live run: full signup in EN/YO/PCM, STOP, parallel duplicate SIDs all 200.
   - Open: yo/pcm texts need native-speaker check before drill.
-  - Next: plan slice 5 (reporter reports). Await user approval.
+- 2026-12-13: Slice 5 (reporter reports) done after 2 fix rounds (missing DECISIONS/SPEC entries; a claimed controller test that had not been written). All verifiers PASS. 43 tests; mutation check confirms the image/* gate is tested.
+  - Next: plan slice 6 (alert rule, distinct reporters). Await user approval.

@@ -18,3 +18,7 @@
 - 2026-12-13 (slice 4): Role routing deferred — reporters handled in slice 5, coordinator in slice 7 (reporters assigned by coordinator command REPORTER <phone>).
 - 2026-12-13 (slice 4): Yorùbá and Pidgin texts are drafts; a native speaker from the pilot community must check them before the drill.
 - 2026-12-13 (slice 4): Duplicate-SID race is resolved in the controller: on a DB/transaction failure, if the SID exists the reply is empty; otherwise 500 and Twilio retries.
+- 2026-12-13 (slice 5): Reports are exactly 2 words: zone and level in either order, any case; 1/2/3 = ANKLE/KNEE/WAIST. Anything else gets the format guide and saves nothing (incl. a photo with no caption).
+- 2026-12-13 (slice 5): Photo stored only if MediaContentType0 is image/*, MediaUrl0 starts with https://api.twilio.com/, is <=512 chars and printable ASCII; otherwise dropped while the report still saves. A slice that fetches photos must also parse the URI and check the account path.
+- 2026-12-13 (slice 5): In v1 only REPORTER reports count. Residents' report-shaped messages save nothing (status reply). Resident reports (SPEC Users) deferred past v1 to limit false alarms.
+- 2026-12-13 (slice 5): Zone ids must be letters or names, never 1/2/3 or ANKLE/KNEE/WAIST (they would clash with level words in reports).

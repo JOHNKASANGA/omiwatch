@@ -29,7 +29,8 @@ public class Report {
     @Column(nullable = false)
     private Level level;
 
-    /** Twilio media URL if a photo was attached; otherwise null. */
+    /** Twilio media URL if a photo was attached; otherwise null. Max 512 (see ReportHandler). */
+    @Column(length = 512)
     private String photoUrl;
 
     @Column(nullable = false)

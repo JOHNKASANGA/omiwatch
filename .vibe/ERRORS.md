@@ -29,3 +29,9 @@
 - Root cause: MessageLog's catch-and-recheck ran inside MessageRouter's transaction; a failed flush marks the transaction rollback-only, so the commit throws after the catch.
 - Fix: MessageLog no longer catches; the (non-transactional) controller catches DataAccessException/TransactionException and re-checks the SID after the rollback.
 - Lesson: never catch-and-continue a DB error inside a @Transactional method; handle it outside the transaction boundary.
+
+## 2026-12-13 slice 5 (verifier)
+- Symptom: spec-reviewer FAIL — a controller test reported as added did not exist.
+- Root cause: a scripted edit's anchor text no longer matched the file, so the insert silently did nothing.
+- Fix: added the test; anchors now asserted before inserting.
+- Lesson: after scripted edits, grep for the inserted text before reporting it done.

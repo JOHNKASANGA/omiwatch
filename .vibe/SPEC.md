@@ -4,7 +4,7 @@
 WhatsApp flood early-warning service for flood-prone informal settlements. Combines official forecasts (NiMet/NIHSA, entered by a coordinator) with street reports from trained community reporters, and sends street-level alerts in the resident's language after a coordinator approves. Built for the Allianz x Social Shifters MoveNow Social Innovation Challenge 2026 (deadline 18 Dec 2026, 17:00 UTC). First pilot: one Lagos community.
 
 ## Users
-- Resident: signs up, receives alerts, reports blocked drains/rising water.
+- Resident: signs up, receives alerts. (Reporting blocked drains/rising water by residents is deferred past v1; see DECISIONS 2026-12-13 slice 5.)
 - Reporter: trained community member, sends zone + water level (+ optional photo).
 - Coordinator: enters official warnings, approves or rejects alerts, exports logs.
 

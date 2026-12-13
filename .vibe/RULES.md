@@ -32,3 +32,4 @@
 - With SQLite, never rely on DataIntegrityViolationException for unique-key clashes; catch DataAccessException and re-check the row (2026-12-13, slice 3).
 - Keep the empty base messages.properties; without it Spring loads no message bundles (2026-12-13, slice 4).
 - Never catch-and-continue a DB error inside a @Transactional method; handle it outside the transaction boundary (2026-12-13, slice 4).
+- After scripted edits, grep for the inserted text before reporting it done (2026-12-13, slice 5).

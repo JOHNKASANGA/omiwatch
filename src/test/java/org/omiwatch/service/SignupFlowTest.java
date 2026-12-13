@@ -122,7 +122,7 @@ class SignupFlowTest {
         send(phone, "YES");
         String sid = sid();
         doThrow(new RuntimeException("boom")).when(signup).handleStep(org.mockito.ArgumentMatchers.any(), anyString());
-        assertThatThrownBy(() -> router.handle(phone, "2", sid)).hasMessage("boom");
+        assertThatThrownBy(() -> router.handle(phone, "2", sid, null)).hasMessage("boom");
         doCallRealMethod().when(signup).handleStep(org.mockito.ArgumentMatchers.any(), anyString());
         assertThat(inbound.existsById(sid)).isFalse();
         assertThat(people.findByPhone(phone).orElseThrow().getLanguage()).isNull();
@@ -134,16 +134,16 @@ class SignupFlowTest {
         String phone = phone();
         String sid = sid();
         doThrow(new RuntimeException("boom")).when(signup).handleNew(anyString(), anyString());
-        assertThatThrownBy(() -> router.handle(phone, "YES", sid)).hasMessage("boom");
+        assertThatThrownBy(() -> router.handle(phone, "YES", sid, null)).hasMessage("boom");
         assertThat(inbound.existsById(sid)).isFalse();
 
         doCallRealMethod().when(signup).handleNew(anyString(), anyString());
-        assertThat(router.handle(phone, "YES", sid)).hasValueSatisfying(r -> assertThat(r).contains("Choose your language"));
+        assertThat(router.handle(phone, "YES", sid, null)).hasValueSatisfying(r -> assertThat(r).contains("Choose your language"));
         assertThat(inbound.existsById(sid)).isTrue();
     }
 
     private String send(String phone, String body) {
-        return router.handle(phone, body, sid()).orElseThrow();
+        return router.handle(phone, body, sid(), null).orElseThrow();
     }
 
     private static String sid() {

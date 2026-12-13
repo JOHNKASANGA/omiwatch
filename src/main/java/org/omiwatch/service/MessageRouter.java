@@ -3,6 +3,7 @@ package org.omiwatch.service;
 import java.util.Optional;
 import org.omiwatch.domain.Language;
 import org.omiwatch.domain.Person;
+import org.omiwatch.domain.Role;
 import org.omiwatch.domain.SignupStep;
 import org.omiwatch.repo.AlertRepository;
 import org.omiwatch.repo.PersonRepository;
@@ -24,24 +25,28 @@ public class MessageRouter {
     private final ReportRepository reports;
     private final AlertRepository alerts;
     private final SignupHandler signup;
+    private final ReportHandler reportHandler;
     private final Messages messages;
 
     public MessageRouter(MessageLog messageLog, PersonRepository people, ReportRepository reports,
-                         AlertRepository alerts, SignupHandler signup, Messages messages) {
+                         AlertRepository alerts, SignupHandler signup, ReportHandler reportHandler,
+                         Messages messages) {
         this.messageLog = messageLog;
         this.people = people;
         this.reports = reports;
         this.alerts = alerts;
         this.signup = signup;
+        this.reportHandler = reportHandler;
         this.messages = messages;
     }
 
     /**
      * Returns the reply text, or empty for a repeated MessageSid (send nothing).
-     * Inputs are already validated by the controller.
+     * From and MessageSid are validated by the controller. mediaUrl is Twilio's
+     * MediaUrl0 for an image attachment (or null); ReportHandler.safeMedia checks it.
      */
     @Transactional
-    public Optional<String> handle(String from, String body, String messageSid) {
+    public Optional<String> handle(String from, String body, String messageSid, String mediaUrl) {
         if (!messageLog.firstTime(messageSid)) {
             return Optional.empty();
         }
@@ -58,8 +63,10 @@ public class MessageRouter {
         if (p.getSignupStep() != SignupStep.DONE) {
             return Optional.of(signup.handleStep(p, text));
         }
-        // Role routing (reporters: slice 5, coordinator: slice 7) is not built yet,
-        // so every signed-up person gets the status reply.
+        if (p.getRole() == Role.REPORTER) {
+            return Optional.of(reportHandler.handle(p, text, mediaUrl));
+        }
+        // Residents get their status; coordinator commands arrive in slice 7.
         return Optional.of(messages.get("already.signed", p.getLanguage(), p.getZone()));
     }
 

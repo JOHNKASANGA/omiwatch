@@ -70,8 +70,11 @@ public class WhatsAppWebhookController {
         }
 
         String body = params.getOrDefault("Body", "");
+        // Attached photo, if any: only image attachments count as photos.
+        String mediaType = params.getOrDefault("MediaContentType0", "");
+        String mediaUrl = mediaType.startsWith("image/") ? params.get("MediaUrl0") : null;
         try {
-            return ResponseEntity.ok(router.handle(from, body, sid)
+            return ResponseEntity.ok(router.handle(from, body, sid, mediaUrl)
                     .map(WhatsAppWebhookController::twiml)
                     .orElseGet(WhatsAppWebhookController::emptyReply));
         } catch (DataAccessException | TransactionException e) {

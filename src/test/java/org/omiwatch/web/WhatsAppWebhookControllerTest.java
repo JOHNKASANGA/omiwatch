@@ -6,6 +6,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import java.util.List;
+import org.omiwatch.domain.Language;
+import org.omiwatch.domain.Level;
+import org.omiwatch.domain.Person;
+import org.omiwatch.domain.Report;
+import org.omiwatch.domain.Role;
+import org.omiwatch.domain.SignupStep;
+import org.omiwatch.repo.PersonRepository;
+import org.omiwatch.repo.ReportRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Map;
@@ -25,9 +35,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * does (HMAC-SHA1 over URL + sorted params), so no real secrets are needed.
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:sqlite:target/test-slice2.db",
+        "spring.datasource.url=jdbc:sqlite:target/test-webhook-${random.uuid}.db",
         "omiwatch.twilio.auth-token=" + WhatsAppWebhookControllerTest.TOKEN,
-        "omiwatch.twilio.webhook-url=" + WhatsAppWebhookControllerTest.URL
+        "omiwatch.twilio.webhook-url=" + WhatsAppWebhookControllerTest.URL,
+        "omiwatch.zones.ids=A,B"
 })
 @AutoConfigureMockMvc
 class WhatsAppWebhookControllerTest {
@@ -124,6 +135,39 @@ class WhatsAppWebhookControllerTest {
         mvc.perform(form(params).header("X-Twilio-Signature", sign(params)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<Response/>")));
+    }
+
+    /** The webhook passes an image's MediaUrl0 on to the router; other media types are dropped. */
+    @Test
+    void imageMediaReachesRouterOthersDont(@Autowired PersonRepository people,
+                                          @Autowired ReportRepository reports) throws Exception {
+        Person p = new Person(randomPhone());
+        p.setRole(Role.REPORTER);
+        p.setLanguage(Language.EN);
+        p.setZone("A");
+        p.setSignupStep(SignupStep.DONE);
+        people.saveAndFlush(p);
+        String photo = "https://api.twilio.com/2010-04-01/Accounts/AC1/Messages/MM1/Media/ME1";
+
+        Map<String, String> image = withSid(Map.of("From", p.getPhone(), "Body", "A KNEE",
+                "NumMedia", "1", "MediaUrl0", photo, "MediaContentType0", "image/jpeg"));
+        mvc.perform(form(image).header("X-Twilio-Signature", sign(image))).andExpect(status().isOk());
+
+        Map<String, String> audio = withSid(Map.of("From", p.getPhone(), "Body", "A WAIST",
+                "NumMedia", "1", "MediaUrl0", photo, "MediaContentType0", "audio/ogg"));
+        mvc.perform(form(audio).header("X-Twilio-Signature", sign(audio))).andExpect(status().isOk());
+
+        Map<String, String> untyped = withSid(Map.of("From", p.getPhone(), "Body", "A ANKLE",
+                "NumMedia", "1", "MediaUrl0", photo));
+        mvc.perform(form(untyped).header("X-Twilio-Signature", sign(untyped))).andExpect(status().isOk());
+
+        List<Report> mine = reports.findAll().stream()
+                .filter(r -> r.getReporterPhone().equals(p.getPhone())).toList();
+        assertThat(mine).hasSize(3);
+        assertThat(mine).filteredOn(r -> r.getLevel() == Level.KNEE).singleElement()
+                .satisfies(r -> assertThat(r.getPhotoUrl()).isEqualTo(photo));
+        assertThat(mine).filteredOn(r -> r.getLevel() != Level.KNEE)
+                .allSatisfy(r -> assertThat(r.getPhotoUrl()).isNull());
     }
 
     /**

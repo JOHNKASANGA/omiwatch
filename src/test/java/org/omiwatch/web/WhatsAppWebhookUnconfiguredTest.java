@@ -16,7 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
  * request is rejected.
  */
 @SpringBootTest(properties = {
-        "spring.datasource.url=jdbc:sqlite:target/test-slice2-unconfigured.db",
+        "spring.datasource.url=jdbc:sqlite:target/test-unconfigured-${random.uuid}.db",
         "omiwatch.twilio.auth-token=",
         "omiwatch.twilio.webhook-url=" + WhatsAppWebhookControllerTest.URL
 })

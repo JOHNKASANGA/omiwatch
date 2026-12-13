@@ -46,7 +46,7 @@ class WebhookRaceTest {
         // ...and this request's transaction fails on commit.
         doAnswer(inv -> {
             throw new UnexpectedRollbackException("rolled back");
-        }).when(router).handle(anyString(), anyString(), anyString());
+        }).when(router).handle(anyString(), anyString(), anyString(), org.mockito.ArgumentMatchers.any());
 
         mvc.perform(form(params).header("X-Twilio-Signature", WhatsAppWebhookControllerTest.sign(params)))
                 .andExpect(status().isOk())
@@ -60,7 +60,7 @@ class WebhookRaceTest {
                 Map.of("From", "whatsapp:+2348000000000", "Body", "Hi"));
         doAnswer(inv -> {
             throw new UnexpectedRollbackException("rolled back");
-        }).when(router).handle(anyString(), anyString(), anyString());
+        }).when(router).handle(anyString(), anyString(), anyString(), org.mockito.ArgumentMatchers.any());
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
                 mvc.perform(form(params).header("X-Twilio-Signature", WhatsAppWebhookControllerTest.sign(params))))
