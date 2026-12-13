@@ -1,7 +1,9 @@
 package org.omiwatch.repo;
 
-import org.omiwatch.domain.Alert;
 import java.time.Instant;
+import java.util.List;
+import org.omiwatch.domain.Alert;
+import org.omiwatch.domain.AlertStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -17,4 +19,7 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
 
     /** True if the zone had any alert (pending, sent or rejected) after the given time. */
     boolean existsByZoneAndCreatedAtAfter(String zone, Instant since);
+
+    /** Alerts with the given status, oldest first (coordinator LIST). */
+    List<Alert> findByStatusOrderByIdAsc(AlertStatus status);
 }

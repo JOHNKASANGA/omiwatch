@@ -29,14 +29,16 @@ public class ReportHandler {
     private final ZoneProperties zones;
     private final Messages messages;
     private final AlertRule alertRule;
+    private final AlertNotifier notifier;
     private final Clock clock;
 
     public ReportHandler(ReportRepository reports, ZoneProperties zones, Messages messages,
-                         AlertRule alertRule, Clock clock) {
+                         AlertRule alertRule, AlertNotifier notifier, Clock clock) {
         this.reports = reports;
         this.zones = zones;
         this.messages = messages;
         this.alertRule = alertRule;
+        this.notifier = notifier;
         this.clock = clock;
     }
 
@@ -53,7 +55,7 @@ public class ReportHandler {
         }
         Instant now = clock.instant();
         reports.saveAndFlush(new Report(reporter.getPhone(), zone.get(), level.get(), safeMedia(mediaUrl), now));
-        alertRule.evaluate(zone.get(), now); // coordinator is told in slice 7
+        alertRule.evaluate(zone.get(), now).ifPresent(notifier::alertCreated);
         return messages.get("report.received", reporter.getLanguage(), zone.get(), level.get().name());
     }
 

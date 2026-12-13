@@ -1,6 +1,7 @@
 package org.omiwatch.service;
 
 import java.util.Optional;
+import org.omiwatch.config.CoordinatorProperties;
 import org.omiwatch.domain.Language;
 import org.omiwatch.domain.Person;
 import org.omiwatch.domain.Role;
@@ -12,8 +13,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Decides what to do with one incoming message: skip repeats, handle STOP,
- * send unknown numbers to signup, and route known people by role and step.
+ * Decides what to do with one incoming message: skip repeats, send the
+ * coordinator's messages to CoordinatorHandler, handle STOP, send unknown
+ * numbers to signup, and route known people by role and step.
  * Runs in one transaction, so if anything fails the MessageSid record is rolled
  * back too and Twilio's retry is processed instead of being ignored.
  */
@@ -26,10 +28,13 @@ public class MessageRouter {
     private final AlertRepository alerts;
     private final SignupHandler signup;
     private final ReportHandler reportHandler;
+    private final CoordinatorHandler coordinatorHandler;
+    private final CoordinatorProperties coordinator;
     private final Messages messages;
 
     public MessageRouter(MessageLog messageLog, PersonRepository people, ReportRepository reports,
                          AlertRepository alerts, SignupHandler signup, ReportHandler reportHandler,
+                         CoordinatorHandler coordinatorHandler, CoordinatorProperties coordinator,
                          Messages messages) {
         this.messageLog = messageLog;
         this.people = people;
@@ -37,6 +42,8 @@ public class MessageRouter {
         this.alerts = alerts;
         this.signup = signup;
         this.reportHandler = reportHandler;
+        this.coordinatorHandler = coordinatorHandler;
+        this.coordinator = coordinator;
         this.messages = messages;
     }
 
@@ -51,6 +58,9 @@ public class MessageRouter {
             return Optional.empty();
         }
         String text = body.trim();
+        if (coordinator.isCoordinator(from)) {
+            return Optional.of(coordinatorHandler.handle(from, text));
+        }
         Optional<Person> person = people.findByPhone(from);
 
         if (Commands.isStop(text)) {
@@ -66,7 +76,7 @@ public class MessageRouter {
         if (p.getRole() == Role.REPORTER) {
             return Optional.of(reportHandler.handle(p, text, mediaUrl));
         }
-        // Residents get their status; coordinator commands arrive in slice 7.
+        // Residents get their status.
         return Optional.of(messages.get("already.signed", p.getLanguage(), p.getZone()));
     }
 

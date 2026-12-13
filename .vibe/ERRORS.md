@@ -35,3 +35,9 @@
 - Root cause: a scripted edit's anchor text no longer matched the file, so the insert silently did nothing.
 - Fix: added the test; anchors now asserted before inserting.
 - Lesson: after scripted edits, grep for the inserted text before reporting it done.
+
+## 2026-12-13 slice 7 (verifier)
+- Symptom: security MED — the after-commit Twilio call ran while still holding the only DB connection, so a slow Twilio would block every other webhook.
+- Root cause: AFTER_COMMIT listeners run before the transaction's resources are released; pool size is 1.
+- Fix: sends are @Async on a bounded executor; short Twilio timeouts.
+- Lesson: never make network calls from a transaction callback; hand them to a separate thread.

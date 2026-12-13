@@ -17,10 +17,12 @@ public class TwilioStartupCheck {
 
     private final TwilioProperties twilio;
     private final ZoneProperties zones;
+    private final CoordinatorProperties coordinator;
 
-    public TwilioStartupCheck(TwilioProperties twilio, ZoneProperties zones) {
+    public TwilioStartupCheck(TwilioProperties twilio, ZoneProperties zones, CoordinatorProperties coordinator) {
         this.twilio = twilio;
         this.zones = zones;
+        this.coordinator = coordinator;
     }
 
     /** Runs once the app is ready. */
@@ -29,6 +31,14 @@ public class TwilioStartupCheck {
         if (!twilio.isConfigured()) {
             log.warn("Twilio webhook verification not configured (TWILIO_AUTH_TOKEN / WEBHOOK_URL); "
                     + "all /whatsapp requests will be rejected with 403.");
+        }
+        if (!twilio.canSend()) {
+            log.warn("Twilio sending not configured (TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / "
+                    + "TWILIO_WHATSAPP_FROM); outgoing messages will be skipped.");
+        }
+        if (!coordinator.isConfigured()) {
+            log.warn("No valid coordinator configured (COORDINATOR_PHONE must look like "
+                    + "whatsapp:+2348012345678); alerts cannot be approved.");
         }
         if (zones.ids().isEmpty()) {
             log.warn("No zones configured (ZONES); every zone a user sends will be rejected.");

@@ -23,4 +23,9 @@ public class Messages {
         Language lang = language == null ? Language.EN : language;
         return source.getMessage(key, args, Locale.forLanguageTag(lang.code()));
     }
+
+    /** Coordinator text (English only), from coordinator.properties. */
+    public String coordinator(String key, Object... args) {
+        return source.getMessage(key, args, Locale.ENGLISH);
+    }
 }

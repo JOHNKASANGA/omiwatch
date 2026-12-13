@@ -7,12 +7,12 @@
 - lint: `mvn -q verify` (compiler warnings as errors not enforced in v1)
 
 ## Conventions
-- Package root: `org.omiwatch`; sub-packages: `web` (controllers), `domain` (entities, enums), `repo` (repositories), `service` (router, handlers, rule, broadcaster), `config`.
+- Package root: `org.omiwatch`; sub-packages: `web` (controllers), `domain` (entities, enums), `repo` (repositories), `service` (router, handlers, rule, notifier), `messaging` (outgoing WhatsApp: MessageSender, Twilio sender, after-commit dispatcher), `config`.
 - The user (MEALONE) writes core logic; Claude explains, reviews and writes tests/scaffolding only when asked.
 - Every class and non-trivial method has a short comment saying what it does and why.
 - No new dependency without asking the user.
 - Small methods; enums for fixed values (Role, Level, AlertStatus, Language).
-- User-facing message text lives in `messages_<lang>.properties`, never hard-coded.
+- User-facing message text lives in `messages_<lang>.properties` (coordinator texts: `coordinator.properties`, English only), never hard-coded.
 - Times stored as UTC `Instant`.
 
 ## Security (non-negotiable)
@@ -33,3 +33,4 @@
 - Keep the empty base messages.properties; without it Spring loads no message bundles (2026-12-13, slice 4).
 - Never catch-and-continue a DB error inside a @Transactional method; handle it outside the transaction boundary (2026-12-13, slice 4).
 - After scripted edits, grep for the inserted text before reporting it done (2026-12-13, slice 5).
+- Never make network calls from a transaction callback (AFTER_COMMIT included); hand them to the outbound executor (2026-12-13, slice 7).

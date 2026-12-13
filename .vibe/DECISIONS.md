@@ -28,3 +28,15 @@
 - 2026-12-13 (slice 6): Windows: reports count in (now-30min, now]; an alert blocks if created after now-2h; a warning is active if validUntil > now. All boundaries lean towards not alerting.
 - 2026-12-13 (slice 6): The rule runs only when a report arrives. Slice 7's WARN command must also call AlertRule.evaluate for that zone, or a warning entered after a report will not fire.
 - 2026-12-13 (slice 6): The alert check-then-save is race-free only because hikari.maximum-pool-size=1 (one writer). Raising it needs a lock or unique guard per zone.
+- 2026-12-13 (slice 7): Coordinator = the exact COORDINATOR_PHONE sender; their messages skip signup/STOP and go to CoordinatorHandler. Commands: WARN, REPORTER, RESIDENT, LIST, YES, NO; anything else gets the command list. Coordinator texts are English only (coordinator.properties).
+- 2026-12-13 (slice 7): New AlertStatus APPROVED: YES sets APPROVED (slice 8 sends and sets SENT); NO sets REJECTED. YES/NO on a non-PENDING alert changes nothing. Existing SQLite files keep the old enum check constraint, so the pilot DB must be created fresh.
+- 2026-12-13 (slice 7): Outgoing messages are queued as events and sent by Twilio REST only after the transaction commits (TransactionalEventListener AFTER_COMMIT); a send failure (e.g. WhatsApp 24-hour window) is logged by error code only and LIST is the fallback.
+- 2026-12-13 (slice 7): WARN takes zone, NIMET/NIHSA/OTHER, 1-72 hours and text up to 300 characters; after saving it re-checks the zone with AlertRule.
+- 2026-12-13 (slice 7): RESIDENT <phone> removes the reporter role; that phone's reports from the last 30 min still count (low impact: alerts need coordinator approval).
+- 2026-12-13 (slice 7): REPORTER/RESIDENT only work on people who finished signup (consent given).
+- 2026-12-13 (slice 7): New `messaging` package for outgoing WhatsApp (MessageSender interface, TwilioMessageSender, OutboundDispatcher), kept apart from business logic; slice 8's broadcast reuses it.
+- 2026-12-13 (slice 7) [SUPERSEDED by the async entry below]: Outgoing sends run synchronously after commit with short Twilio timeouts (3 s connect, 5 s response) so the webhook reply stays under Twilio's ~15 s limit. Slice 8's broadcast to many residents must send asynchronously.
+- 2026-12-13 (slice 7): LIST shows at most 10 pending alerts.
+- 2026-12-13 (slice 7, security fix): Outgoing messages are sent @Async on a bounded pool (2 threads, queue 500) after commit, so Twilio calls never hold the webhook thread or the single DB connection. Replaces the earlier "synchronous after commit" entry; short Twilio timeouts stay.
+- 2026-12-13 (slice 7): COORDINATOR_PHONE must match whatsapp:+8-15 digits or it counts as not set (startup warning). WARN text with control or invisible formatting characters is refused.
+- 2026-12-13 (slice 7): alert.approved_by records whoever decided (YES or NO).
