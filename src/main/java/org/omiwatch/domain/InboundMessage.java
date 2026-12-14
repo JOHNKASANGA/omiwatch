@@ -28,6 +28,12 @@ public class InboundMessage {
         this.messageSid = messageSid;
     }
 
+    /** With an explicit time (tests). */
+    public InboundMessage(String messageSid, Instant receivedAt) {
+        this.messageSid = messageSid;
+        this.receivedAt = receivedAt;
+    }
+
     public String getMessageSid() { return messageSid; }
     public Instant getReceivedAt() { return receivedAt; }
 }

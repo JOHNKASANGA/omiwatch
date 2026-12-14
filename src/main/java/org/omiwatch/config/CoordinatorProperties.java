@@ -16,6 +16,12 @@ public record CoordinatorProperties(String phone) {
         return isConfigured() && phone.equals(from);
     }
 
+    /** Hides the number in logs. */
+    @Override
+    public String toString() {
+        return "CoordinatorProperties[phone=***]";
+    }
+
     /** True when a coordinator number is set and has the whatsapp:+digits form. */
     public boolean isConfigured() {
         return phone != null && phone.matches("whatsapp:\\+\\d{8,15}");

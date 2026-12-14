@@ -8,7 +8,7 @@
 - 2026-12-13: Framed globally, Lagos as first pilot — judges score evidence; pilot must be where founder can work in person.
 - 2026-12-13: Spring Boot 4.1.2 (current stable line, OSS support to Jul 2027); Boot 4 starter names: spring-boot-starter-webmvc, spring-boot-starter-webmvc-test.
 - 2026-12-13: spring.jpa.hibernate.ddl-auto=update — tables follow entities automatically during the pilot; revisit (migrations) if the schema must change with real data in it.
-- 2026-12-13: Slice 2 reply strings (GOT_IT, HELP) hard-coded in WhatsAppWebhookController until slice 4 adds messages_<lang>.properties; slice 4 must move them.
+- 2026-12-13 [SUPERSEDED by slice 4: removed, not moved]: Slice 2 reply strings (GOT_IT, HELP) hard-coded in WhatsAppWebhookController until slice 4 adds messages_<lang>.properties; slice 4 must move them.
 - 2026-12-13: Signed request with malformed/missing From -> 400 (Twilio always sends a valid From, so this only hits forged-but-signed or misconfigured traffic).
 - 2026-12-13: Replay protection by Twilio MessageSid (primary key in inbound_message); repeats get an empty TwiML reply. Missing/malformed MessageSid -> 400.
 - 2026-12-13: ZONES has no default; empty list fails closed and logs a startup warning. Zones stored in their configured spelling (ZoneProperties.canonical).
@@ -52,3 +52,6 @@
 - 2026-12-14 (slice 9): Exports mask phones as 234******5678 (no "+", so no formula guard prefix), show a photo flag instead of the Twilio media URL, never export inbound_message. Every field quoted; fields starting with = + - @ tab CR get a leading '. Responses are no-store.
 - 2026-12-14 (slice 9): Export failures throw a 404 ResponseStatusException so they look like any unknown URL (same error page); X-Content-Type-Options nosniff added; a blank (spaces-only) token does not enable export.
 - 2026-12-14 (slice 9): Non-GET requests to /export/*.csv get 405, which reveals the route exists (not the token or tables). Accepted for the pilot. A configured token is compared with surrounding spaces stripped.
+- 2026-12-14 (slice 10, security): PRAGMA secure_delete=ON on every connection (pool of 1), so rows deleted by STOP are overwritten in the file. STOP reply now says details are deleted from OmiWatch and from backups within 7 days; Twilio's own message logs/media must be deleted by the operator (deploy/README.md "Data deletion"). Twilio is a data processor for the pilot (Nigeria Data Protection Act 2023).
+- 2026-12-14 (slice 10): Backups: daily `sqlite3 .backup` to /var/backups/omiwatch (mode 700) by root cron, pruned after 7 days. inbound_message SIDs older than 30 days are deleted at startup.
+- 2026-12-14 (slice 10): With Twilio sending not configured, an approved alert still ends SENT with recipients=0 and is not retried; the startup WARN and the deploy check (N > 0) guard this.

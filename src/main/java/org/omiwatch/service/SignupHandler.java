@@ -1,6 +1,6 @@
 package org.omiwatch.service;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Locale;
 import java.util.Optional;
 import org.omiwatch.config.ZoneProperties;
@@ -20,11 +20,13 @@ public class SignupHandler {
     private final PersonRepository people;
     private final ZoneProperties zones;
     private final Messages messages;
+    private final Clock clock;
 
-    public SignupHandler(PersonRepository people, ZoneProperties zones, Messages messages) {
+    public SignupHandler(PersonRepository people, ZoneProperties zones, Messages messages, Clock clock) {
         this.people = people;
         this.zones = zones;
         this.messages = messages;
+        this.clock = clock;
     }
 
     /**
@@ -36,7 +38,7 @@ public class SignupHandler {
             return messages.get("welcome.consent", null);
         }
         Person person = new Person(phone);
-        person.setConsentAt(Instant.now());
+        person.setConsentAt(clock.instant());
         people.save(person);
         return messages.get("language.ask", null);
     }

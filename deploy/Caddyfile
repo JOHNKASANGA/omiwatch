@@ -4,5 +4,11 @@
 # No "log" directive on purpose: Caddy then writes no access log, so the export token in
 # /export/...?token=... is never written to disk.
 omiwatch.duckdns.org {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		Referrer-Policy "no-referrer"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
 	reverse_proxy 127.0.0.1:8080
 }

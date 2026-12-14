@@ -1,10 +1,12 @@
-# Deploying OmiWatch on the Azure for Students VM (Ubuntu)
+# Deploying OmiWatch on the Azure for Students VM (Ubuntu 22.04 or 24.04)
 
 Run these in an SSH session or in Azure Cloud Shell (portal.azure.com, then the `>_` icon, then
 `ssh <user>@<vm-ip>`). Lines starting with `#` are notes, not commands.
 
 ## 0. Azure portal (once)
-- VM > Networking: add inbound rules for ports **80** and **443** (TCP, any source). Keep 22 for SSH.
+- VM > Networking: add inbound rules for ports **80** and **443** (TCP, any source).
+- Port 22 (SSH): limit its rule to your own IP, or remove it and use Cloud Shell / Azure Bastion only.
+  Use SSH keys, not passwords.
 - VM > Networking > Public IP: set the IP to **Static**, so the address below never changes.
 
 ## 1. Free web address (DuckDNS)
@@ -26,6 +28,8 @@ java -version   # should say 21
 ```
 
 ## 3. Build
+The code is on GitHub (JOHNKASANGA/omiwatch). If the repo is private, git asks for a username and a
+personal access token (GitHub > Settings > Developer settings > Personal access tokens), not your password.
 ```
 git clone https://github.com/JOHNKASANGA/omiwatch.git
 cd omiwatch
@@ -44,24 +48,21 @@ sudo chmod 600 /etc/omiwatch/omiwatch.env
 openssl rand -hex 16    # copy this: it is your EXPORT_TOKEN
 sudo nano /etc/omiwatch/omiwatch.env
 ```
-Fill in (no quotes, no spaces around `=`):
-```
-PORT=8080
-DB_PATH=/var/lib/omiwatch/omiwatch.db
-TWILIO_ACCOUNT_SID=AC...                (Twilio console)
-TWILIO_AUTH_TOKEN=...                   (Twilio console)
-TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
-WEBHOOK_URL=https://omiwatch.duckdns.org/whatsapp
-ZONES=A,B,C                             (letters or names agreed with the community)
-COORDINATOR_PHONE=whatsapp:+234...      (coordinator's WhatsApp number)
-EXPORT_TOKEN=<the openssl value>
-```
+Fill in the values (the file explains each one; keep notes off the value lines, or they become
+part of the value):
+- `DB_PATH=/var/lib/omiwatch/omiwatch.db`
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` from the Twilio console
+- `WEBHOOK_URL=https://<your-subdomain>.duckdns.org/whatsapp`
+- `ZONES` = the zone letters or names agreed with the community, e.g. `A,B,C`
+- `COORDINATOR_PHONE=whatsapp:+234...` (the coordinator's WhatsApp number)
+- `EXPORT_TOKEN` = the openssl value
+
 Start it:
 ```
 sudo cp deploy/omiwatch.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now omiwatch
-sudo journalctl -u omiwatch -n 30 --no-pager   # look for "Started" and no WARN about Twilio/zones/coordinator
+sudo journalctl -u omiwatch -n 30 --no-pager   # "Started", and NO WARN lines (Twilio, zones, coordinator, CSV export)
 curl http://127.0.0.1:8080/health              # ok
 ```
 
@@ -76,15 +77,20 @@ curl https://<your-subdomain>.duckdns.org/health   # ok (first call may take ~30
 ## 6. Twilio
 - Twilio console > Messaging > Try it out > Send a WhatsApp message > Sandbox settings.
 - "When a message comes in": `https://<your-subdomain>.duckdns.org/whatsapp`, method **POST**. Save.
-- Every test phone must first send the sandbox join code (e.g. `join <two-words>`) to +1 415 523 8886.
-  Sandbox sessions expire after a few days of silence: re-send the join code before the drill.
+- Every test phone must first send the sandbox join code (e.g. `join <two-words>`) to +1 415 523 8886,
+  including the coordinator's phone (or it gets no alert prompts). Sandbox sessions expire after a few
+  days of silence: re-send the join code before the drill.
+- The coordinator's phone only runs commands; it cannot sign up or receive alerts. Test residents with
+  other phones.
 
 ## 7. First checks (in this order)
 1. **24-hour window test (do this first).** From a phone that joined the sandbox, sign up (Hi, YES, 1, zone),
    then wait more than 24 hours without messaging the bot. Trigger an alert for that zone and approve it.
    If that phone gets the alert: free-form alerts work. If not: the pilot needs an approved template or SMS.
 2. Sign up 2-3 phones, make one a reporter (coordinator: `REPORTER +234...`), send `WARN A NIMET 2 test`,
-   report `A KNEE`, approve with `YES <id>`; every phone in zone A should get the alert.
+   report `A KNEE`, approve with `YES <id>`; every phone in zone A should get the alert, and the
+   coordinator should get "sent to N people" with N > 0. If N is 0, sending is not configured (check
+   the Twilio values and journalctl); that alert is recorded as SENT and is not retried.
 3. Export: `https://<your-subdomain>.duckdns.org/export/summary.csv?token=<EXPORT_TOKEN>`.
 
 ## Updating
@@ -93,11 +99,34 @@ cd ~/omiwatch && git pull && mvn -q -DskipTests package
 sudo cp target/omiwatch-0.1.0.jar /opt/omiwatch/omiwatch.jar && sudo systemctl restart omiwatch
 ```
 
-## Backups (daily during the pilot)
+## Backups (automatic, daily, kept 7 days)
+Backups older than 7 days are deleted, so data removed by STOP is gone from backups within 7 days.
 ```
-sudo systemctl stop omiwatch && sudo cp /var/lib/omiwatch/omiwatch.db ~/omiwatch-$(date +%F).db && sudo systemctl start omiwatch
+sudo apt install -y sqlite3
+sudo install -d -m 700 /var/backups/omiwatch
+sudo tee /etc/cron.d/omiwatch-backup >/dev/null <<'CRON'
+15 2 * * * root sqlite3 /var/lib/omiwatch/omiwatch.db ".backup /var/backups/omiwatch/omiwatch-$(date +\%F).db" && find /var/backups/omiwatch -name 'omiwatch-*.db' -mtime +7 -delete
+CRON
 ```
-Keep at most 7 backups and delete older ones: STOP requests must not live on in old copies for long.
+Check the next day: `sudo ls -l /var/backups/omiwatch`.
+
+## Data deletion (when someone sends STOP)
+OmiWatch deletes their record and reports at once (the database overwrites deleted rows), and
+backups drop them within 7 days. Twilio also keeps message logs and any photos they sent:
+- Twilio console > Monitor > Logs > Messaging: filter by their number and delete the messages
+  (and attached media).
+Twilio is a data processor for this pilot; mention it in the privacy note given to participants
+(Nigeria Data Protection Act 2023).
+
+## Export token safety
+- Open exports in a private browser tab so the token is not kept in history.
+- If an export was opened while the app was down (Caddy may log the failed request), or the link was
+  shared, make a new token: `openssl rand -hex 16`, put it in the env file, `sudo systemctl restart omiwatch`.
+
+## Dependency vulnerability check (once, before the pilot)
+GitHub: repo > Settings > Code security > enable **Dependabot alerts** (works from a phone).
+Or on the VM: `mvn org.owasp:dependency-check-maven:check` (slow the first time), report in
+`target/dependency-check-report.html`.
 
 ## Logs and troubleshooting
 - `sudo journalctl -u omiwatch -f` (no phone numbers or message text are logged).
