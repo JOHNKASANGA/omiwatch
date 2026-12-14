@@ -99,14 +99,15 @@ cd ~/omiwatch && git pull && mvn -q -DskipTests package
 sudo cp target/omiwatch-0.1.0.jar /opt/omiwatch/omiwatch.jar && sudo systemctl restart omiwatch
 ```
 
-## Backups (automatic, daily, kept 7 days)
-Each backup is deleted 6-7 days after it is made (`-mtime +5`), so data removed by STOP is gone from
-backups within 7 days. The clean-up runs even if that night's backup fails.
+## Backups (automatic, daily, kept up to 6 days)
+Each backup is deleted about 6 days after it is made (`-mmin +8580`, i.e. older than 143 hours), so data
+removed by STOP is gone from backups within 7 days. The clean-up runs even if that night's backup fails.
+If the VM was off at 02:15, run the `find` part of the line by hand (with sudo) when it is back on.
 ```
 sudo apt install -y sqlite3
 sudo install -d -m 700 /var/backups/omiwatch
 sudo tee /etc/cron.d/omiwatch-backup >/dev/null <<'CRON'
-15 2 * * * root sqlite3 /var/lib/omiwatch/omiwatch.db ".backup /var/backups/omiwatch/omiwatch-$(date +\%F).db"; find /var/backups/omiwatch -name 'omiwatch-*.db' -mtime +5 -delete
+15 2 * * * root sqlite3 /var/lib/omiwatch/omiwatch.db ".backup /var/backups/omiwatch/omiwatch-$(date +\%F).db"; find /var/backups/omiwatch -name 'omiwatch-*.db' -mmin +8580 -delete
 CRON
 ```
 Check the next day: `sudo ls -l /var/backups/omiwatch`.

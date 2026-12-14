@@ -5,7 +5,6 @@ import java.time.Duration;
 import org.omiwatch.repo.InboundMessageRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DataAccessException;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -33,7 +32,7 @@ public class Housekeeping {
     public void pruneOldMessageIds() {
         try {
             inbound.deleteOlderThan(clock.instant().minus(KEEP_SIDS));
-        } catch (DataAccessException e) {
+        } catch (RuntimeException e) {
             log.warn("Could not prune old message ids ({}); will retry at next startup.", e.getClass().getSimpleName());
         }
     }
