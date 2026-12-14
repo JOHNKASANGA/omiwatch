@@ -132,12 +132,13 @@ class CoordinatorFlowTest {
 
         assertThat(coord("YES " + a1.getId())).contains("approved");
         assertThat(coord("no " + a2.getId())).contains("rejected");
-        assertThat(alerts.findById(a1.getId()).orElseThrow().getStatus()).isEqualTo(AlertStatus.APPROVED);
+        // YES starts the broadcast, which moves the alert on to SENT.
+        assertThat(alerts.findById(a1.getId()).orElseThrow().getStatus()).isIn(AlertStatus.APPROVED, AlertStatus.SENDING, AlertStatus.SENT);
         assertThat(alerts.findById(a1.getId()).orElseThrow().getApprovedBy()).isEqualTo(COORD);
         assertThat(alerts.findById(a2.getId()).orElseThrow().getStatus()).isEqualTo(AlertStatus.REJECTED);
 
         assertThat(coord("NO " + a1.getId())).contains("is not pending");
-        assertThat(alerts.findById(a1.getId()).orElseThrow().getStatus()).isEqualTo(AlertStatus.APPROVED);
+        assertThat(alerts.findById(a1.getId()).orElseThrow().getStatus()).isNotEqualTo(AlertStatus.REJECTED);
         assertThat(coord("YES 999999")).contains("is not pending");
         assertThat(coord("YES abc")).startsWith("Use: YES");
     }

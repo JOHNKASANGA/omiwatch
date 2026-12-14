@@ -33,18 +33,21 @@ public class TwilioMessageSender implements MessageSender {
     }
 
     @Override
-    public void send(String to, String text) {
+    public boolean send(String to, String text) {
         if (!twilio.canSend()) {
             log.warn("Twilio sending not configured; outgoing message skipped.");
-            return;
+            return false;
         }
         try {
             Message.creator(new PhoneNumber(to), new PhoneNumber(twilio.whatsappFrom()), text).create(client());
+            return true;
         } catch (ApiException e) {
             // e.g. outside WhatsApp's 24-hour window; the coordinator can still use LIST.
             log.warn("Twilio send failed (code {}).", e.getCode());
+            return false;
         } catch (RuntimeException e) {
             log.warn("Twilio send failed ({}).", e.getClass().getSimpleName());
+            return false;
         }
     }
 

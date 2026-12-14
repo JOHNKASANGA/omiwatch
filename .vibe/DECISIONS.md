@@ -2,7 +2,7 @@
 
 - 2026-12-11: Java + Spring Boot — user's main language (KIYUM, Java dev job goal).
 - 2026-12-11: SQLite single file — no DB server on the free VM; file copy = backup.
-- 2026-12-11: Twilio WhatsApp sandbox — free, no card, no Meta business approval for the demo. Risk: 24-hour window for business-initiated messages; test in slice 8, SMS fallback if needed.
+- 2026-12-11: Twilio WhatsApp sandbox — free, no card, no Meta business approval for the demo. Risk: 24-hour window for business-initiated messages; [test moved to slice 10, see 2026-12-13 slice 8 entry], SMS fallback if needed.
 - 2026-12-11: Coordinator approves by WhatsApp reply, no web UI — user has no HTML/CSS experience; keeps v1 small.
 - 2026-12-11: Alerts need 2 reports in 30 min or 1 report + active warning, plus human approval — prevents false alarms from a single or prank report.
 - 2026-12-13: Framed globally, Lagos as first pilot — judges score evidence; pilot must be where founder can work in person.
@@ -40,3 +40,11 @@
 - 2026-12-13 (slice 7, security fix): Outgoing messages are sent @Async on a bounded pool (2 threads, queue 500) after commit, so Twilio calls never hold the webhook thread or the single DB connection. Replaces the earlier "synchronous after commit" entry; short Twilio timeouts stay.
 - 2026-12-13 (slice 7): COORDINATOR_PHONE must match whatsapp:+8-15 digits or it counts as not set (startup warning). WARN text with control or invisible formatting characters is refused.
 - 2026-12-13 (slice 7): alert.approved_by records whoever decided (YES or NO).
+- 2026-12-13 (slice 8): YES publishes AlertApproved; after commit, Broadcaster sends to every signed-up person in the zone (residents and reporters, signup DONE), each in their language, as ONE task on the outbound pool (no 500-slot overflow, no DB connection held during Twilio calls). Then status SENT, sentAt, recipients = successful sends; coordinator gets "sent to N people (M failed)".
+- 2026-12-13 (slice 8): At startup, alerts still APPROVED are broadcast again (user-approved: a duplicate beats a missed alert). [Superseded: broadcasts now claim the alert atomically, see SENDING entry.]
+- 2026-12-13 (slice 8): MessageSender.send returns true/false so failed sends can be counted.
+- 2026-12-13 (slice 8): WhatsApp's 24-hour rule is untested here (needs real Twilio): free-form alerts may fail for people silent >24 h; must be tested on the VM with real phones, fallback = approved template or SMS.
+- 2026-12-13 (slice 8, security fix): New status SENDING. A broadcast first claims the alert with one conditional update (APPROVED -> SENDING); only the winner sends. It finishes with a targeted update of status/sentAt/recipients (never saving the stale entity, which could restore a phone cleared by STOP). Startup puts SENDING back to APPROVED and re-sends. Pilot DB must be fresh (enum check constraint).
+- 2026-12-13 (slice 8): Each recipient is re-checked just before their send, so someone who sends STOP mid-broadcast is skipped.
+- 2026-12-13 (slice 8): Startup re-send runs after the web server is up; a YES that claims SENDING in that instant could be reset and sent twice. Accepted (a duplicate beats a missed alert).
+- 2026-12-13 (slice 8): A full send queue now refuses the task (TaskRejectedException) instead of silently dropping it; Broadcaster logs the alert id and leaves it APPROVED for the next startup. A failed broadcast task puts the alert back to APPROVED.

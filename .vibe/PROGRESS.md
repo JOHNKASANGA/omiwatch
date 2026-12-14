@@ -10,4 +10,5 @@
 - 2026-12-13: Slice 5 (reporter reports) done after 2 fix rounds (missing DECISIONS/SPEC entries; a claimed controller test that had not been written). All verifiers PASS. 43 tests; mutation check confirms the image/* gate is tested.
 - 2026-12-13: Slice 6 (alert rule) done after 1 fix round (missing DECISIONS entries). All verifiers PASS. 58 tests; mutation check confirms the 30-min boundary test. Live run: same reporter twice -> no alert; second reporter -> one PENDING alert; repeat -> none.
 - 2026-12-13: Slice 7 (coordinator commands + prompt) done after 1 fix round (RULES out of date, SID in toString; security MED: Twilio call held the single DB connection -> sends now async on a bounded pool). All verifiers PASS. 74 tests, no network calls in tests.
-  - Next: plan slice 8 (broadcast APPROVED alerts to zone residents in their language, async, SENT + recipients). Await user approval.
+- 2026-12-14: Slice 8 (broadcast) done after 2 fix rounds (security MED: double-send + stale row save -> SENDING claim + targeted finish; spec: dead queue-full catch, no failure logging on YES path, plan ticked early). All verifiers PASS. 86 tests; mutation check on the stale-field test.
+  - Next: plan slice 9 (CSV export). Then slice 10 deploy (needs user's Azure VM access).

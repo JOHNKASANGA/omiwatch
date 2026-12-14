@@ -41,3 +41,9 @@
 - Root cause: AFTER_COMMIT listeners run before the transaction's resources are released; pool size is 1.
 - Fix: sends are @Async on a bounded executor; short Twilio timeouts.
 - Lesson: never make network calls from a transaction callback; hand them to a separate thread.
+
+## 2026-12-13 slice 8 (verifier)
+- Symptom: security MED — two broadcasts of one alert could both send; the final save wrote the whole stale row back (could restore a phone cleared by STOP). Spec FAIL — a catch for a full queue could never fire because the rejection handler did not throw; PLAN item ticked before PASS.
+- Root cause: read-check-write instead of an atomic conditional update; assumed executor behaviour without checking the handler; ticked early.
+- Fix: SENDING claim via conditional UPDATE, targeted markSent; rejection handler throws; PLAN tick only after PASS.
+- Lesson: claim shared rows with one conditional UPDATE and finish with targeted updates, never save a long-held entity; verify an exception path is reachable (test it with the real component) before relying on it.

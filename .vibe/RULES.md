@@ -34,3 +34,5 @@
 - Never catch-and-continue a DB error inside a @Transactional method; handle it outside the transaction boundary (2026-12-13, slice 4).
 - After scripted edits, grep for the inserted text before reporting it done (2026-12-13, slice 5).
 - Never make network calls from a transaction callback (AFTER_COMMIT included); hand them to the outbound executor (2026-12-13, slice 7).
+- Claim shared rows with one conditional UPDATE and finish with targeted updates; never save an entity held across slow work (2026-12-13, slice 8).
+- Before relying on an exception path, confirm it is reachable with the real component (2026-12-13, slice 8).

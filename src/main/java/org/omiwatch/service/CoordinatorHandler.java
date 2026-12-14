@@ -17,9 +17,11 @@ import org.omiwatch.domain.Role;
 import org.omiwatch.domain.SignupStep;
 import org.omiwatch.domain.Warning;
 import org.omiwatch.domain.WarningSource;
+import org.omiwatch.messaging.AlertApproved;
 import org.omiwatch.repo.AlertRepository;
 import org.omiwatch.repo.PersonRepository;
 import org.omiwatch.repo.WarningRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 /**
@@ -44,10 +46,11 @@ public class CoordinatorHandler {
     private final AlertNotifier notifier;
     private final Messages messages;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public CoordinatorHandler(PersonRepository people, WarningRepository warnings, AlertRepository alerts,
                               ZoneProperties zones, AlertRule alertRule, AlertNotifier notifier,
-                              Messages messages, Clock clock) {
+                              Messages messages, Clock clock, ApplicationEventPublisher events) {
         this.people = people;
         this.warnings = warnings;
         this.alerts = alerts;
@@ -56,6 +59,7 @@ public class CoordinatorHandler {
         this.notifier = notifier;
         this.messages = messages;
         this.clock = clock;
+        this.events = events;
     }
 
     /** Runs one command from the coordinator and returns the reply. */
@@ -119,7 +123,7 @@ public class CoordinatorHandler {
         return lines.isEmpty() ? messages.coordinator("coord.list.empty") : lines;
     }
 
-    /** YES|NO <id>: approves or rejects a PENDING alert; anything else changes nothing. */
+    /** YES|NO <id>: approves (then broadcasts) or rejects a PENDING alert; anything else changes nothing. */
     private String decide(String[] parts, AlertStatus decision, String coordinatorPhone) {
         Optional<Long> id = parts.length == 2 ? parseInt(parts[1]).map(Integer::longValue) : Optional.empty();
         if (id.isEmpty()) {
@@ -131,6 +135,9 @@ public class CoordinatorHandler {
         }
         alert.get().setStatus(decision);
         alert.get().setApprovedBy(coordinatorPhone);
+        if (decision == AlertStatus.APPROVED) {
+            events.publishEvent(new AlertApproved(id.get())); // broadcast starts after commit
+        }
         return messages.coordinator(decision == AlertStatus.APPROVED ? "coord.alert.approved" : "coord.alert.rejected",
                 id.get(), alert.get().getZone());
     }
