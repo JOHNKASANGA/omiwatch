@@ -1,0 +1,8 @@
+# Caddy config: public HTTPS for OmiWatch. Install: sudo cp deploy/Caddyfile /etc/caddy/Caddyfile
+# Replace omiwatch.duckdns.org with your own address. Caddy gets the HTTPS certificate itself
+# (ports 80 and 443 must be open on the VM).
+# No "log" directive on purpose: Caddy then writes no access log, so the export token in
+# /export/...?token=... is never written to disk.
+omiwatch.duckdns.org {
+	reverse_proxy 127.0.0.1:8080
+}

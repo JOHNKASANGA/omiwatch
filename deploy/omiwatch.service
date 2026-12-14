@@ -1,0 +1,26 @@
+# systemd unit for OmiWatch. Install: sudo cp deploy/omiwatch.service /etc/systemd/system/
+[Unit]
+Description=OmiWatch WhatsApp flood alerts
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=omiwatch
+Group=omiwatch
+WorkingDirectory=/var/lib/omiwatch
+# Secrets and settings (chmod 600, owned by root). See .env.example.
+EnvironmentFile=/etc/omiwatch/omiwatch.env
+ExecStart=/usr/bin/java -Xmx256m -jar /opt/omiwatch/omiwatch.jar
+Restart=on-failure
+RestartSec=5
+# New files (the database) readable by the service user only.
+UMask=0077
+# Hardening: the app can only write to its data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/omiwatch
+
+[Install]
+WantedBy=multi-user.target

@@ -10,3 +10,6 @@ WhatsApp flood early-warning service. See `.vibe/SPEC.md`.
 
 ## Test
 `mvn test`
+
+## Deploy
+See `deploy/README.md` (Azure VM, systemd, Caddy HTTPS, Twilio sandbox).
