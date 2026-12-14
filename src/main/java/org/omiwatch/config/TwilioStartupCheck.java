@@ -18,11 +18,14 @@ public class TwilioStartupCheck {
     private final TwilioProperties twilio;
     private final ZoneProperties zones;
     private final CoordinatorProperties coordinator;
+    private final ExportProperties export;
 
-    public TwilioStartupCheck(TwilioProperties twilio, ZoneProperties zones, CoordinatorProperties coordinator) {
+    public TwilioStartupCheck(TwilioProperties twilio, ZoneProperties zones, CoordinatorProperties coordinator,
+                              ExportProperties export) {
         this.twilio = twilio;
         this.zones = zones;
         this.coordinator = coordinator;
+        this.export = export;
     }
 
     /** Runs once the app is ready. */
@@ -39,6 +42,9 @@ public class TwilioStartupCheck {
         if (!coordinator.isConfigured()) {
             log.warn("No valid coordinator configured (COORDINATOR_PHONE must look like "
                     + "whatsapp:+2348012345678); alerts cannot be approved.");
+        }
+        if (!export.isEnabled()) {
+            log.warn("CSV export is off (EXPORT_TOKEN empty or shorter than 16 characters).");
         }
         if (zones.ids().isEmpty()) {
             log.warn("No zones configured (ZONES); every zone a user sends will be rejected.");

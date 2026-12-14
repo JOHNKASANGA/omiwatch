@@ -11,4 +11,5 @@
 - 2026-12-13: Slice 6 (alert rule) done after 1 fix round (missing DECISIONS entries). All verifiers PASS. 58 tests; mutation check confirms the 30-min boundary test. Live run: same reporter twice -> no alert; second reporter -> one PENDING alert; repeat -> none.
 - 2026-12-13: Slice 7 (coordinator commands + prompt) done after 1 fix round (RULES out of date, SID in toString; security MED: Twilio call held the single DB connection -> sends now async on a bounded pool). All verifiers PASS. 74 tests, no network calls in tests.
 - 2026-12-14: Slice 8 (broadcast) done after 2 fix rounds (security MED: double-send + stale row save -> SENDING claim + targeted finish; spec: dead queue-full catch, no failure logging on YES path, plan ticked early). All verifiers PASS. 86 tests; mutation check on the stale-field test.
-  - Next: plan slice 9 (CSV export). Then slice 10 deploy (needs user's Azure VM access).
+- 2026-12-14: Slice 9 (CSV export) done after 1 fix round (docs/comments; security LOWs: 404 indistinguishable from unknown URL, nosniff, blank token). All verifiers PASS. 101 tests. Live: all 5 exports correct, masked, formula-safe; every failure identical to an unknown URL.
+  - Next: slice 10 deploy on the user's Azure VM (I cannot reach it), then pre-deploy gate + first 24-hour WhatsApp test.
